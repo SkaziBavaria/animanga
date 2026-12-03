@@ -229,14 +229,25 @@ export async function setSequelAlertsMuted(sourceId, muted) {
 }
 
 export async function updateShowMode(show, mode) {
-  const data = await api(`/api/shows/${encodeURIComponent(show.id)}`, {
-    method: 'PATCH',
-    body: JSON.stringify({ mode }),
-  });
-  // Keep the known id/metadata even if the API returns a partial show payload.
-  syncAnimeShow({ ...show, ...(data.show || {}), id: show.id, mode });
+  const previous = show.mode || state.settings?.mode || 'sub';
+  // Update every in-memory copy before awaiting persistence so an immediate
+  // Play action uses the mode the user just selected.
+  syncAnimeShow({ ...show, mode });
   refreshAnimeCards();
-  toast(`Using ${String(mode).toUpperCase()} for ${show.name || show.title}`);
+  try {
+    const data = await api(`/api/shows/${encodeURIComponent(show.id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ mode }),
+    });
+    // Keep known metadata if the API returns only a partial show payload.
+    syncAnimeShow({ ...show, ...(data.show || {}), id: show.id, mode });
+    refreshAnimeCards();
+    toast(`Using ${String(mode).toUpperCase()} for ${show.name || show.title}`);
+  } catch (error) {
+    syncAnimeShow({ ...show, mode: previous });
+    refreshAnimeCards();
+    throw error;
+  }
 }
 
 export async function loadSettings() {
