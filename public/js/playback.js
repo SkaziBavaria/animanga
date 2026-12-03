@@ -652,7 +652,11 @@ function setCaptionMenuOpen(open) {
 
 function renderCaptionControls() {
   if (!els.captionControl || !els.captionTrackMenu || !els.captionTrackBtn) return;
-  els.captionControl.hidden = !captionTracks.length;
+  const hasTracks = Boolean(captionTracks.length);
+  els.captionControl.hidden = false;
+  els.captionTrackBtn.disabled = !hasTracks;
+  els.captionTrackBtn.title = hasTracks ? 'Subtitles' : 'No subtitles available for this episode';
+  els.captionTrackBtn.setAttribute('aria-label', hasTracks ? 'Subtitles' : 'No subtitles available for this episode');
   els.captionTrackBtn.classList.toggle('is-off', activeCaptionTrackId === CAPTION_TRACK_OFF);
   els.captionTrackMenu.replaceChildren();
   const options = [
@@ -671,7 +675,7 @@ function renderCaptionControls() {
       : track.label;
     els.captionTrackMenu.append(button);
   }
-  if (!captionTracks.length) setCaptionMenuOpen(false);
+  if (!hasTracks) setCaptionMenuOpen(false);
 }
 
 function enableSidecarCaptions(track) {
